@@ -1,0 +1,116 @@
+
+import json
+from pathlib import Path
+from datetime import datetime
+
+DATABASE = Path("partidas.json")
+
+
+def carregar_partidas():
+    if not DATABASE.exists():
+        return []
+
+    with open(DATABASE, "r", encoding="utf-8") as arquivo:
+        return json.load(arquivo)
+
+
+def salvar_partidas(partidas):
+    with open(DATABASE, "w", encoding="utf-8") as arquivo:
+        json.dump(partidas, arquivo, ensure_ascii=False, indent=4)
+
+
+def analisar_partida(partida):
+    recomendacoes = []
+
+    erros = partida["erros"]
+
+    regras = {
+        "gasto excessivo de elixir":
+            "Gerencie melhor seu elixir antes de atacar.",
+        "defesa ruim":
+            "Revise seus posicionamentos e decisões defensivas.",
+        "ataque precipitado":
+            "Avalie as respostas do adversário antes de usar a X-Besta.",
+        "ciclo ruim":
+            "Acompanhe o ciclo de cartas do adversário."
+    }
+
+    for erro in erros:
+        if erro in regras:
+            recomendacoes.append(regras[erro])
+
+    if not recomendacoes:
+        recomendacoes.append(
+            "Nenhum erro específico identificado nos dados informados."
+        )
+
+    return recomendacoes
+
+
+def registrar_partida():
+    deck = input("Deck adversário: ")
+    resultado = input("Resultado (vitoria/derrota): ").lower()
+
+    erros = input(
+        "Erros separados por vírgula: "
+    ).lower()
+
+    partida = {
+        "data": datetime.now().isoformat(timespec="minutes"),
+        "deck_adversario": deck,
+        "resultado": resultado,
+        "erros": [
+            erro.strip()
+            for erro in erros.split(",")
+            if erro.strip()
+        ]
+    }
+
+    partidas = carregar_partidas()
+    partidas.append(partida)
+    salvar_partidas(partidas)
+
+    print("\n=== ANÁLISE XBOW2 ===")
+
+    for recomendacao in analisar_partida(partida):
+        print("-", recomendacao)
+
+    print("\nPartida registrada!")
+
+
+def mostrar_historico():
+    partidas = carregar_partidas()
+
+    if not partidas:
+        print("Nenhuma partida registrada.")
+        return
+
+    for i, partida in enumerate(partidas, start=1):
+        print(f"\nPartida {i}")
+        print("Adversário:", partida["deck_adversario"])
+        print("Resultado:", partida["resultado"])
+        print("Erros:", partida["erros"])
+
+
+def menu():
+    while True:
+        print("\n===== XBOW2 =====")
+        print("1 - Registrar partida")
+        print("2 - Consultar histórico")
+        print("3 - Sair")
+
+        opcao = input("Escolha: ")
+
+        if opcao == "1":
+            registrar_partida()
+        elif opcao == "2":
+            mostrar_historico()
+        elif opcao == "3":
+            print("Encerrando XBOW2.")
+            break
+        else:
+            print("Opção inválida.")
+
+
+if __name__ == "__main__":
+    menu()
