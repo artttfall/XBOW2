@@ -442,3 +442,45 @@ elif aba == "Arquétipos":
 
         else:
             st.info("Nenhum erro registrado.")
+    st.divider()
+
+    st.subheader("Diagnóstico de dificuldade")
+
+    confrontos_validos = [
+        (nome, dados)
+        for nome, dados in dados_arquetipos.items()
+        if dados["vitorias"] + dados["derrotas"] >= 3
+    ]
+
+    if not confrontos_validos:
+
+        st.info(
+            "Registre pelo menos 3 partidas com resultado "
+            "válido contra um arquétipo para gerar o diagnóstico."
+        )
+
+    else:
+
+        nome, dados = min(
+            confrontos_validos,
+            key=lambda item: (
+                item[1]["vitorias"] /
+                (item[1]["vitorias"] + item[1]["derrotas"])
+            )
+        )
+
+        total = dados["vitorias"] + dados["derrotas"]
+
+        taxa = dados["vitorias"] / total * 100
+
+        st.warning(
+            f"Seu confronto mais difícil é contra: {nome}"
+        )
+
+        st.write(
+            f"Taxa de vitória: {taxa:.1f}%"
+        )
+
+        st.write(
+            f"Partidas analisadas: {total}"
+        )
