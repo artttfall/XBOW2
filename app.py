@@ -1,5 +1,5 @@
-
 import json
+import unicodedata
 from pathlib import Path
 from datetime import datetime
 from collections import Counter, defaultdict
@@ -8,11 +8,30 @@ import streamlit as st
 
 ARQUIVO = Path("partidas.json")
 
+ARQUETIPOS = [
+    "Beatdown",
+    "Cycle",
+    "Control",
+    "Siege",
+    "Bridge Spam",
+    "Bait",
+    "Outro"
+]
+
 st.set_page_config(
     page_title="XBOW2",
     page_icon="🏹",
     layout="centered"
 )
+
+
+def normalizar(texto):
+    texto = str(texto).strip().lower()
+    texto = unicodedata.normalize("NFKD", texto)
+    return "".join(
+        c for c in texto
+        if not unicodedata.combining(c)
+    )
 
 
 def carregar_partidas():
@@ -32,26 +51,42 @@ def salvar_partidas(partidas):
         json.dump(partidas, arquivo, ensure_ascii=False, indent=4)
 
 
-def normalizar(texto):
-    return " ".join(texto.strip().lower().split())
+def resultado_valido(partida, resultado):
+    return normalizar(partida.get("resultado", "")) == normalizar(resultado)
 
 
 st.title("🏹 XBOW2")
-st.caption("Análise de desempenho — X-Bow 3.0")
+st.caption("Sistema de análise e desempenho — X-Bow 3.0")
 
 partidas = carregar_partidas()
 
 aba = st.radio(
     "Menu",
-    ["Registrar partida", "Histórico", "Estatísticas", "Confrontos"],
+    [
+        "Registrar partida",
+        "Histórico",
+        "Estatísticas",
+        "Confrontos",
+        "Arquétipos"
+    ],
     horizontal=True
 )
 
+
+# REGISTRO DE PARTIDAS
+
 if aba == "Registrar partida":
+
     st.header("Registrar nova partida")
 
     with st.form("form_partida"):
+
         deck = st.text_input("Deck adversário")
+
+        arquetipo = st.selectbox(
+            "Arquétipo adversário",
+            ARQUETIPOS
+        )
 
         resultado = st.selectbox(
             "Resultado",
@@ -72,17 +107,23 @@ if aba == "Registrar partida":
             erros_disponiveis
         )
 
-        observacoes = st.text_area("Observações da partida")
+        observacoes = st.text_area(
+            "Observações da partida"
+        )
 
         enviar = st.form_submit_button("Salvar partida")
 
         if enviar:
+
             if not deck.strip():
                 st.error("Informe o deck adversário.")
+
             else:
+
                 partida = {
                     "data": datetime.now().isoformat(timespec="minutes"),
                     "deck_adversario": deck.strip(),
+                    "arquetipo": arquetipo,
                     "resultado": resultado,
                     "erros": erros,
                     "observacoes": observacoes
@@ -95,46 +136,80 @@ if aba == "Registrar partida":
                 st.rerun()
 
 
+# HISTÓRICO
+
 elif aba == "Histórico":
+
     st.header("Histórico de partidas")
 
     if not partidas:
         st.info("Nenhuma partida registrada.")
-    else:
-        for i, partida in enumerate(reversed(partidas), 1):
-            deck = partida.get("deck_adversario", "Desconhecido")
 
-            with st.expander(f"Partida {len(partidas) - i + 1} — {deck}"):
+    else:
+
+        st.download_button(
+            "Baixar backup das partidas",
+            data=json.dumps(
+                partidas,
+                ensure_ascii=False,
+                indent=4
+            ),
+            file_name="backup_xbow2.json",
+            mime="application/json"
+        )
+
+        for i, partida in enumerate(reversed(partidas), 1):
+
+            deck = partida.get(
+                "deck_adversario",
+                "Desconhecido"
+            )
+
+            with st.expander(
+                f"Partida {len(partidas) - i + 1} — {deck}"
+            ):
+
                 st.write("Data:", partida.get("data", "Não informada"))
+                st.write("Deck:", deck)
+                st.write(
+                    "Arquétipo:",
+                    partida.get("arquetipo", "Não classificado")
+                )
                 st.write("Resultado:", partida.get("resultado", ""))
+
                 st.write(
                     "Erros:",
                     ", ".join(partida.get("erros", [])) or "Nenhum"
                 )
+
                 st.write(
                     "Observações:",
                     partida.get("observacoes", "")
                 )
 
 
+# ESTATÍSTICAS GERAIS
+
 elif aba == "Estatísticas":
+
     st.header("Estatísticas gerais")
 
     total = len(partidas)
 
     vitorias = sum(
         1 for p in partidas
-        if normalizar(p.get("resultado", "")) in ("vitória", "vitoria")
+        if resultado_valido(p, "vitória")
     )
 
     derrotas = sum(
         1 for p in partidas
-        if normalizar(p.get("resultado", "")) == "derrota"
+        if resultado_valido(p, "derrota")
     )
 
     taxa = vitorias / total * 100 if total else 0
 
     col1, col2, col3 = st.columns(3)
+
     col1.metric("Partidas", total)
     col2.metric("Vitórias", vitorias)
     col3.metric("Derrotas", derrotas)
@@ -150,53 +225,74 @@ elif aba == "Estatísticas":
     )
 
     if contagem:
+
         for erro, quantidade in contagem.most_common():
             st.write(f"- {erro}: {quantidade}")
+
     else:
         st.info("Nenhum erro registrado.")
 
 
+# CONFRONTOS POR DECK
+
 elif aba == "Confrontos":
+
     st.header("Análise por deck adversário")
 
-    confrontos = defaultdict(lambda: {
-        "partidas": 0,
-        "vitorias": 0,
-        "derrotas": 0,
-        "erros": Counter()
-    })
+    confrontos = defaultdict(
+        lambda: {
+            "partidas": 0,
+            "vitorias": 0,
+            "derrotas": 0,
+            "erros": Counter()
+        }
+    )
 
     nomes_decks = {}
 
     for partida in partidas:
-        nome = partida.get("deck_adversario", "").strip()
+
+        nome = partida.get(
+            "deck_adversario",
+            ""
+        ).strip()
 
         if not nome:
             continue
 
         chave = normalizar(nome)
+
         nomes_decks.setdefault(chave, nome)
 
         dados = confrontos[chave]
+
         dados["partidas"] += 1
 
-        resultado = normalizar(partida.get("resultado", ""))
-
-        if resultado in ("vitória", "vitoria"):
+        if resultado_valido(partida, "vitória"):
             dados["vitorias"] += 1
-        elif resultado == "derrota":
+
+        elif resultado_valido(partida, "derrota"):
             dados["derrotas"] += 1
 
-        dados["erros"].update(partida.get("erros", []))
+        dados["erros"].update(
+            partida.get("erros", [])
+        )
 
     if not confrontos:
+
         st.info("Registre partidas para visualizar os confrontos.")
+
     else:
+
         linhas = []
 
         for chave, dados in confrontos.items():
+
             total_deck = dados["partidas"]
-            taxa_deck = dados["vitorias"] / total_deck * 100
+
+            taxa_deck = (
+                dados["vitorias"] / total_deck * 100
+            )
 
             linhas.append({
                 "Deck": nomes_decks[chave],
@@ -211,10 +307,9 @@ elif aba == "Confrontos":
             reverse=True
         )
 
-        st.dataframe(linhas, use_container_width=True)
-
-        st.caption(
-            "A taxa de vitória é calculada com base nas partidas registradas."
+        st.dataframe(
+            linhas,
+            use_container_width=True
         )
 
         deck_escolhido = st.selectbox(
@@ -223,23 +318,127 @@ elif aba == "Confrontos":
         )
 
         chave_escolhida = normalizar(deck_escolhido)
-        dados = confrontos[chave_escolhida]
 
-        st.subheader(f"Contra {deck_escolhido}")
+        dados = confrontos[chave_escolhida]
 
         taxa_deck = (
             dados["vitorias"] / dados["partidas"] * 100
         )
 
+        st.subheader(f"Contra {deck_escolhido}")
+
         a, b, c = st.columns(3)
+
         a.metric("Partidas", dados["partidas"])
         b.metric("Vitórias", dados["vitorias"])
         c.metric("Taxa de vitória", f"{taxa_deck:.1f}%")
 
-        st.write("**Erros mais frequentes nesse confronto:**")
+        st.write("**Erros mais frequentes:**")
 
         if dados["erros"]:
+
             for erro, quantidade in dados["erros"].most_common():
                 st.write(f"- {erro}: {quantidade} ocorrência(s)")
+
         else:
             st.write("Nenhum erro registrado.")
+
+
+# ANÁLISE POR ARQUÉTIPO
+
+elif aba == "Arquétipos":
+
+    st.header("Análise por arquétipo")
+
+    dados_arquetipos = defaultdict(
+        lambda: {
+            "partidas": 0,
+            "vitorias": 0,
+            "derrotas": 0,
+            "erros": Counter()
+        }
+    )
+
+    for partida in partidas:
+
+        arquetipo = partida.get(
+            "arquetipo",
+            "Não classificado"
+        )
+
+        dados = dados_arquetipos[arquetipo]
+
+        dados["partidas"] += 1
+
+        if resultado_valido(partida, "vitória"):
+            dados["vitorias"] += 1
+
+        elif resultado_valido(partida, "derrota"):
+            dados["derrotas"] += 1
+
+        dados["erros"].update(
+            partida.get("erros", [])
+        )
+
+    if not dados_arquetipos:
+
+        st.info("Registre partidas para analisar os arquétipos.")
+
+    else:
+
+        linhas = []
+
+        for nome, dados in dados_arquetipos.items():
+
+            total_arquetipo = dados["partidas"]
+
+            taxa = (
+                dados["vitorias"] / total_arquetipo * 100
+            )
+
+            linhas.append({
+                "Arquétipo": nome,
+                "Partidas": total_arquetipo,
+                "Vitórias": dados["vitorias"],
+                "Derrotas": dados["derrotas"],
+                "Taxa de vitória": f"{taxa:.1f}%"
+            })
+
+        linhas.sort(
+            key=lambda linha: linha["Partidas"],
+            reverse=True
+        )
+
+        st.dataframe(
+            linhas,
+            use_container_width=True
+        )
+
+        escolhido = st.selectbox(
+            "Detalhar arquétipo",
+            list(dados_arquetipos.keys())
+        )
+
+        dados = dados_arquetipos[escolhido]
+
+        taxa = (
+            dados["vitorias"] / dados["partidas"] * 100
+        )
+
+        st.subheader(escolhido)
+
+        a, b, c = st.columns(3)
+
+        a.metric("Partidas", dados["partidas"])
+        b.metric("Vitórias", dados["vitorias"])
+        c.metric("Taxa de vitória", f"{taxa:.1f}%")
+
+        st.write("**Erros mais frequentes contra esse arquétipo:**")
+
+        if dados["erros"]:
+
+            for erro, quantidade in dados["erros"].most_common():
+                st.write(f"- {erro}: {quantidade} ocorrência(s)")
+
+        else:
+            st.info("Nenhum erro registrado.")
