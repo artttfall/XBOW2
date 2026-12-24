@@ -1,3 +1,4 @@
+
 import json
 import unicodedata
 from pathlib import Path
@@ -52,7 +53,9 @@ def salvar_partidas(partidas):
 
 
 def resultado_valido(partida, resultado):
-    return normalizar(partida.get("resultado", "")) == normalizar(resultado)
+    return normalizar(
+        partida.get("resultado", "")
+    ) == normalizar(resultado)
 
 
 st.title("🏹 XBOW2")
@@ -171,10 +174,12 @@ elif aba == "Histórico":
 
                 st.write("Data:", partida.get("data", "Não informada"))
                 st.write("Deck:", deck)
+
                 st.write(
                     "Arquétipo:",
                     partida.get("arquetipo", "Não classificado")
                 )
+
                 st.write("Resultado:", partida.get("resultado", ""))
 
                 st.write(
@@ -206,7 +211,12 @@ elif aba == "Estatísticas":
         if resultado_valido(p, "derrota")
     )
 
-    taxa = vitorias / total * 100 if total else 0
+    total_validas = vitorias + derrotas
+
+    taxa = (
+        vitorias / total_validas * 100
+        if total_validas else 0
+    )
 
     col1, col2, col3 = st.columns(3)
 
@@ -288,15 +298,16 @@ elif aba == "Confrontos":
 
         for chave, dados in confrontos.items():
 
-            total_deck = dados["partidas"]
+            total_deck = dados["vitorias"] + dados["derrotas"]
 
             taxa_deck = (
                 dados["vitorias"] / total_deck * 100
+                if total_deck else 0
             )
 
             linhas.append({
                 "Deck": nomes_decks[chave],
-                "Partidas": total_deck,
+                "Partidas": dados["partidas"],
                 "Vitórias": dados["vitorias"],
                 "Derrotas": dados["derrotas"],
                 "Taxa de vitória": f"{taxa_deck:.1f}%"
@@ -321,8 +332,11 @@ elif aba == "Confrontos":
 
         dados = confrontos[chave_escolhida]
 
+        total_deck = dados["vitorias"] + dados["derrotas"]
+
         taxa_deck = (
-            dados["vitorias"] / dados["partidas"] * 100
+            dados["vitorias"] / total_deck * 100
+            if total_deck else 0
         )
 
         st.subheader(f"Contra {deck_escolhido}")
@@ -390,15 +404,18 @@ elif aba == "Arquétipos":
 
         for nome, dados in dados_arquetipos.items():
 
-            total_arquetipo = dados["partidas"]
+            total_arquetipo = (
+                dados["vitorias"] + dados["derrotas"]
+            )
 
             taxa = (
                 dados["vitorias"] / total_arquetipo * 100
+                if total_arquetipo else 0
             )
 
             linhas.append({
                 "Arquétipo": nome,
-                "Partidas": total_arquetipo,
+                "Partidas": dados["partidas"],
                 "Vitórias": dados["vitorias"],
                 "Derrotas": dados["derrotas"],
                 "Taxa de vitória": f"{taxa:.1f}%"
@@ -421,8 +438,13 @@ elif aba == "Arquétipos":
 
         dados = dados_arquetipos[escolhido]
 
+        total_escolhido = (
+            dados["vitorias"] + dados["derrotas"]
+        )
+
         taxa = (
-            dados["vitorias"] / dados["partidas"] * 100
+            dados["vitorias"] / total_escolhido * 100
+            if total_escolhido else 0
         )
 
         st.subheader(escolhido)
@@ -442,10 +464,12 @@ elif aba == "Arquétipos":
 
         else:
             st.info("Nenhum erro registrado.")
-    
-st.divider()
 
-st.subheader("Diagnóstico de dificuldade")
+    # DIAGNÓSTICO DE DIFICULDADE
+
+    st.divider()
+
+    st.subheader("Diagnóstico de dificuldade")
 
     confrontos_validos = [
         (nome, dados)
@@ -475,7 +499,7 @@ st.subheader("Diagnóstico de dificuldade")
         taxa = dados["vitorias"] / total * 100
 
         st.warning(
-            f"Seu confronto mais difícil é contra: {nome}"
+            f"Seu confronto com menor taxa de vitória é: {nome}"
         )
 
         st.write(
@@ -484,26 +508,35 @@ st.subheader("Diagnóstico de dificuldade")
 
         st.write(
             f"Partidas analisadas: {total}"
-        )    
+        )
 
-st.divider()
+    # ANÁLISE DE ERROS
 
-    st.subheader("Análise inteligente de erros")
+    st.divider()
+
+    st.subheader("Análise de erros")
 
     erros_gerais = Counter()
     erros_por_arquetipo = defaultdict(Counter)
 
     for partida in partidas:
+
         erros = partida.get("erros", [])
-        arquetipo = partida.get("arquetipo", "Não classificado")
+
+        arquetipo = partida.get(
+            "arquetipo",
+            "Não classificado"
+        )
 
         erros_gerais.update(erros)
         erros_por_arquetipo[arquetipo].update(erros)
 
     if not erros_gerais:
+
         st.info("Ainda não existem erros registrados nas partidas.")
 
     else:
+
         st.write("**Erros mais frequentes no geral:**")
 
         for erro, quantidade in erros_gerais.most_common(5):
@@ -512,7 +545,9 @@ st.divider()
         st.write("**Erros por arquétipo:**")
 
         for arquetipo, erros in erros_por_arquetipo.items():
+
             if erros:
+
                 st.write(f"**{arquetipo}**")
 
                 for erro, quantidade in erros.most_common(3):
@@ -521,6 +556,6 @@ st.divider()
         erro_principal, quantidade = erros_gerais.most_common(1)[0]
 
         st.warning(
-            f"Seu erro mais recorrente é: {erro_principal} "
+            f"Seu erro mais frequente é: {erro_principal} "
             f"({quantidade} ocorrência(s))."
         )
