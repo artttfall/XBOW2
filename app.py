@@ -483,4 +483,41 @@ elif aba == "Arquétipos":
 
         st.write(
             f"Partidas analisadas: {total}"
+        )    st.divider()
+
+    st.subheader("Análise inteligente de erros")
+
+    erros_gerais = Counter()
+    erros_por_arquetipo = defaultdict(Counter)
+
+    for partida in partidas:
+        erros = partida.get("erros", [])
+        arquetipo = partida.get("arquetipo", "Não classificado")
+
+        erros_gerais.update(erros)
+        erros_por_arquetipo[arquetipo].update(erros)
+
+    if not erros_gerais:
+        st.info("Ainda não existem erros registrados nas partidas.")
+
+    else:
+        st.write("**Erros mais frequentes no geral:**")
+
+        for erro, quantidade in erros_gerais.most_common(5):
+            st.write(f"- {erro}: {quantidade} ocorrência(s)")
+
+        st.write("**Erros por arquétipo:**")
+
+        for arquetipo, erros in erros_por_arquetipo.items():
+            if erros:
+                st.write(f"**{arquetipo}**")
+
+                for erro, quantidade in erros.most_common(3):
+                    st.write(f"- {erro}: {quantidade} ocorrência(s)")
+
+        erro_principal, quantidade = erros_gerais.most_common(1)[0]
+
+        st.warning(
+            f"Seu erro mais recorrente é: {erro_principal} "
+            f"({quantidade} ocorrência(s))."
         )
