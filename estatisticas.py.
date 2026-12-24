@@ -1,0 +1,58 @@
+
+import json
+from collections import Counter
+from pathlib import Path
+
+ARQUIVO = Path("partidas.json")
+
+
+def carregar_partidas():
+    if not ARQUIVO.exists():
+        return []
+
+    with open(ARQUIVO, "r", encoding="utf-8") as arquivo:
+        return json.load(arquivo)
+
+
+def gerar_estatisticas():
+    partidas = carregar_partidas()
+
+    total = len(partidas)
+
+    vitorias = sum(
+        1 for p in partidas
+        if p.get("resultado", "").lower() in ("vitoria", "vitória")
+    )
+
+    derrotas = sum(
+        1 for p in partidas
+        if p.get("resultado", "").lower() == "derrota"
+    )
+
+    taxa_vitoria = (
+        (vitorias / total) * 100 if total > 0 else 0
+    )
+
+    erros = Counter(
+        erro
+        for partida in partidas
+        for erro in partida.get("erros", [])
+    )
+
+    print("\n===== ESTATÍSTICAS XBOW2 =====")
+    print("Partidas:", total)
+    print("Vitórias:", vitorias)
+    print("Derrotas:", derrotas)
+    print(f"Taxa de vitória: {taxa_vitoria:.1f}%")
+
+    print("\nErros mais frequentes:")
+
+    if erros:
+        for erro, quantidade in erros.most_common():
+            print(f"- {erro}: {quantidade}")
+    else:
+        print("Nenhum erro registrado.")
+
+
+if __name__ == "__main__":
+    gerar_estatisticas()
