@@ -102,7 +102,7 @@ try:
 except Exception as erro:
     st.error("Não foi possível conectar ao Supabase.")
     st.write("Verifique os Secrets e a configuração da tabela.")
-    st.caption(f"Erro técnico: {type(erro).__name__}")
+    st.caption(f"Detalhes do erro: {erro}")
     st.stop()
 
 aba = st.radio(
