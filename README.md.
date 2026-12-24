@@ -1,0 +1,28 @@
+XBOW2 — Inteligência Artificial para X-Bow 3.0
+
+Projeto de inteligência artificial dedicado à análise e ao aperfeiçoamento de jogadores de Clash Royale que utilizam o deck X-Bow 3.0.
+
+Objetivos
+
+- Analisar partidas individualmente.
+- Identificar erros e decisões ruins.
+- Avaliar ataques e defesas.
+- Estudar confrontos contra diferentes decks.
+- Identificar padrões de comportamento.
+- Registrar o histórico de desempenho.
+- Gerar recomendações estratégicas.
+
+Sistema de aprendizado
+
+A IA deverá utilizar análises anteriores para identificar padrões e melhorar suas recomendações com o tempo.
+
+Tecnologias
+
+- Python
+- Análise de dados
+- Banco de dados
+- Inteligência artificial
+
+Status
+
+Projeto em desenvolvimento. Estrutura inicial.
