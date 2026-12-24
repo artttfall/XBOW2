@@ -445,7 +445,7 @@ elif aba == "Arquétipos":
     
 st.divider()
 
-    st.subheader("Diagnóstico de dificuldade")
+st.subheader("Diagnóstico de dificuldade")
 
     confrontos_validos = [
         (nome, dados)
@@ -484,7 +484,9 @@ st.divider()
 
         st.write(
             f"Partidas analisadas: {total}"
-        )    st.divider()
+        )    
+
+st.divider()
 
     st.subheader("Análise inteligente de erros")
 
