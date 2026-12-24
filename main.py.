@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from datetime import datetime
+from estatisticas import gerar_estatisticas
 
 DATABASE = Path("partidas.json")
 
@@ -22,26 +23,24 @@ def salvar_partidas(partidas):
 def analisar_partida(partida):
     recomendacoes = []
 
-    erros = partida["erros"]
-
     regras = {
         "gasto excessivo de elixir":
             "Gerencie melhor seu elixir antes de atacar.",
         "defesa ruim":
-            "Revise seus posicionamentos e decisões defensivas.",
+            "Revise seus posicionamentos defensivos.",
         "ataque precipitado":
             "Avalie as respostas do adversário antes de usar a X-Besta.",
         "ciclo ruim":
             "Acompanhe o ciclo de cartas do adversário."
     }
 
-    for erro in erros:
+    for erro in partida["erros"]:
         if erro in regras:
             recomendacoes.append(regras[erro])
 
     if not recomendacoes:
         recomendacoes.append(
-            "Nenhum erro específico identificado nos dados informados."
+            "Nenhum erro específico foi registrado."
         )
 
     return recomendacoes
@@ -51,9 +50,11 @@ def registrar_partida():
     deck = input("Deck adversário: ")
     resultado = input("Resultado (vitoria/derrota): ").lower()
 
-    erros = input(
-        "Erros separados por vírgula: "
-    ).lower()
+    if resultado not in ("vitoria", "derrota"):
+        print("Resultado inválido.")
+        return
+
+    erros = input("Erros separados por vírgula: ").lower()
 
     partida = {
         "data": datetime.now().isoformat(timespec="minutes"),
@@ -97,7 +98,8 @@ def menu():
         print("\n===== XBOW2 =====")
         print("1 - Registrar partida")
         print("2 - Consultar histórico")
-        print("3 - Sair")
+        print("3 - Ver estatísticas")
+        print("4 - Sair")
 
         opcao = input("Escolha: ")
 
@@ -106,6 +108,8 @@ def menu():
         elif opcao == "2":
             mostrar_historico()
         elif opcao == "3":
+            gerar_estatisticas()
+        elif opcao == "4":
             print("Encerrando XBOW2.")
             break
         else:
