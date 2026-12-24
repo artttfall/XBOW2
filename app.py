@@ -442,7 +442,8 @@ elif aba == "Arquétipos":
 
         else:
             st.info("Nenhum erro registrado.")
-    st.divider()
+    
+st.divider()
 
     st.subheader("Diagnóstico de dificuldade")
 
